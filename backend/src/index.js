@@ -2,23 +2,24 @@ import dotenv from "dotenv";
 import connectDB from "./config/database.js";
 import app from "./app.js";
 
-dotenv.config({
-  path: "./.env",
-});
+// Load environment variables
+dotenv.config();
 
 const startServer = async () => {
   try {
+    // Connect to MongoDB
     await connectDB();
-    app.on("error", (error) => {
-      console.log("ERROR", error);
-      throw error;
-    });
-    app.listen(process.env.PORT || 8000, () => {
-      console.log(`server is running :
-                ${process.env.PORT}`);
+
+    const PORT = process.env.PORT || 4000;
+
+    // Start server
+    app.listen(PORT, () => {
+      console.log(`🚀 Server is running on port ${PORT}`);
     });
   } catch (error) {
-    console.log("mongoDB connection failed!!", error);
+    console.error("❌ MongoDB connection failed:", error.message);
+    process.exit(1); // Exit process if DB fails
   }
 };
+
 startServer();

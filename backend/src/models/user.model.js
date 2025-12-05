@@ -1,4 +1,5 @@
 import mongoose, { Schema } from "mongoose";
+import bcrypt from "bcrypt"; // or use 'bcryptjs' if you prefer pure-JS
 
 const userSchema = new Schema(
   {
@@ -8,14 +9,15 @@ const userSchema = new Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      minLength: 1,
-      maxLength: 30,
+      minlength: 1, // lowercased
+      maxlength: 30, // lowercased
     },
     password: {
       type: String,
       required: true,
-      minLength: 6,
-      maxLength: 50,
+      minlength: 6,
+      maxlength: 80,
+      select: false, // don't include hashed password by default
     },
     email: {
       type: String,
@@ -25,10 +27,25 @@ const userSchema = new Schema(
       trim: true,
     },
   },
-
-  {
-    timestamps: true,
-  }
+  { timestamps: true }
 );
 
-export const User = mongoose.model("user", userSchema);
+// Hash password before save — async function without `next`
+userSchema.pre("save", async function () {
+  // `this` is the document
+  if (!this.isModified("password")) return;
+  // await the hash; let errors bubble up to be handled by caller
+  this.password = await bcrypt.hash(this.password, 10);
+});
+
+// compare passwords — ensure caller loaded password via .select("+password") if using select:false
+userSchema.methods.comparePassword = async function (candidatePassword) {
+  // If password wasn't selected, this.password may be undefined — guard for that
+  if (!this.password)
+    throw new Error(
+      "Password not available on document. Use .select('+password')."
+    );
+  return bcrypt.compare(candidatePassword, this.password);
+};
+
+export const User = mongoose.model("User", userSchema);
